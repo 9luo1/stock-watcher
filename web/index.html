@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>A股看盘 · 实时行情</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">K</span>
+    <div>
+      <h1>A股看盘</h1>
+      <p class="src-line" id="srcLine">数据源加载中…</p>
+    </div>
+  </div>
+  <div class="indices" id="indicesBar"></div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="market">行情看盘</button>
+  <button class="tab" data-tab="sector">板块热点</button>
+  <button class="tab" data-tab="alert">预警中心 <span class="badge hidden" id="alertBadge">0</span></button>
+  <button class="tab" data-tab="summary">月度总结</button>
+  <button class="tab" data-tab="sideways">横盘筛选</button>
+</nav>
+
+<main>
+  <!-- ============ 行情看盘 ============ -->
+  <section id="tab-market" class="tab-page active">
+    <div class="market-layout">
+      <aside class="stock-list-panel">
+        <div class="list-toolbar">
+          <span id="sectorBadge" class="sector-badge hidden"></span>
+          <input id="kwInput" type="text" placeholder="搜索代码/名称" autocomplete="off">
+          <select id="mktFilter">
+            <option value="全部">全部</option>
+            <option value="沪">沪市</option>
+            <option value="深">深市</option>
+            <option value="京">北交所</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="stockTable">
+            <thead><tr id="stockHead"></tr></thead>
+            <tbody id="stockBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button id="pgFirst">«</button>
+          <button id="pgPrev">‹</button>
+          <span id="pgInfo">-</span>
+          <button id="pgNext">›</button>
+          <button id="pgLast">»</button>
+        </div>
+      </aside>
+
+      <section class="detail-panel">
+        <div class="stock-head" id="stockHeadBar">
+          <div class="stock-title">
+            <h2 id="dName">请选择股票</h2>
+            <span class="mkt-tag" id="dMarket">-</span>
+            <span class="code" id="dCode">-</span>
+          </div>
+          <div class="price-box">
+            <span class="big-price" id="dPrice">--</span>
+            <span class="chg" id="dChg">--</span>
+          </div>
+        </div>
+        <div class="stats-grid" id="dStats"></div>
+        <div class="fflow-panel" id="fflowPanel">
+          <div class="fflow-head"><span>资金流向</span><span class="hint" id="fflowDate"></span></div>
+          <div id="fflowBars" class="fflow-bars"></div>
+        </div>
+        <div class="chart-toolbar">
+          <div class="periods">
+            <button class="period active" data-klt="trend">分时</button>
+            <button class="period" data-klt="101">日K</button>
+            <button class="period" data-klt="102">周K</button>
+            <button class="period" data-klt="103">月K</button>
+          </div>
+          <div class="chart-tools">
+            <div class="draw-tools hidden" id="drawTools">
+              <button type="button" class="draw-btn" data-draw-mode="segment" title="依次点击起点和终点绘制线段">线段</button>
+              <button type="button" class="draw-btn" data-draw-mode="line" title="点击两点绘制向两端延伸的无限直线">直线</button>
+              <button type="button" class="draw-btn" data-draw-mode="ray" title="先点起点，再点方向点绘制单向线">单向线</button>
+              <button type="button" class="draw-btn" data-draw-mode="polyline" title="依次点击节点，双击、右键或回车结束折线">折线</button>
+              <button type="button" class="draw-btn" data-draw-mode="hline" title="点击价格位置绘制水平线">水平线</button>
+              <button type="button" id="drawUndo" title="撤销上一条线">撤销</button>
+              <button type="button" id="drawClear" title="清除当前股票的画线">清除</button>
+            </div>
+            <span class="draw-hint hidden" id="drawHint">单击起点，再单击终点；Esc 取消</span>
+            <label class="chk"><input type="checkbox" id="chipsToggle" checked> 筹码分布</label>
+            <button type="button" class="chart-btn" id="fullscreenBtn" title="全屏查看走势图">⛶ 全屏</button>
+          </div>
+        </div>
+        <div class="chart-area">
+          <div id="mainChart" class="main-chart"></div>
+          <div id="chipsPanel" class="chips-panel">
+            <div class="chips-title">筹码分布</div>
+            <div id="chipsChart"></div>
+            <div class="chips-meta" id="chipsMeta"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ============ 板块热点 ============ -->
+  <section id="tab-sector" class="tab-page">
+    <div class="card">
+      <div class="summary-head">
+        <div>
+          <h3>板块热点</h3>
+          <p class="hint">实时板块涨跌与主力资金流向，点击板块行可查看其成分股行情</p>
+        </div>
+        <div class="sum-actions">
+          <select id="sectorSort">
+            <option value="pct">按涨跌幅</option>
+            <option value="main_net">按主力净流入</option>
+          </select>
+          <span class="hint" id="sectorTime"></span>
+        </div>
+      </div>
+      <div class="sub-tabs" id="sectorSubTabs">
+        <button class="sub-tab active" data-type="industry">行业板块</button>
+        <button class="sub-tab" data-type="concept">概念板块</button>
+      </div>
+      <div id="sectorChart" class="sector-chart"></div>
+      <div class="table-wrap">
+        <table id="sectorTable">
+          <thead>
+            <tr><th>板块名称</th><th>涨跌幅</th><th>主力净流入</th><th>上涨/下跌家数</th><th>领涨股</th></tr>
+          </thead>
+          <tbody id="sectorBody"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="sectorEmpty">加载中…</p>
+    </div>
+  </section>
+
+  <!-- ============ 预警中心 ============ -->
+  <section id="tab-alert" class="tab-page">
+    <div class="alert-layout">
+      <div class="card alert-form-card">
+        <h3>新增跌破预警</h3>
+        <p class="hint">当最新价 ≤ 参考价 × (1 − 阈值%) 时触发提示。</p>
+        <div class="form-row">
+          <input id="aCode" type="text" placeholder="输入股票代码，如 600519" list="stockDatalist" autocomplete="off">
+          <datalist id="stockDatalist"></datalist>
+          <span class="a-name" id="aName"></span>
+        </div>
+        <div class="form-row">
+          <label>参考价</label>
+          <input id="aBase" type="number" step="0.01" min="0" placeholder="默认=当前价">
+          <label>跌幅阈值 %</label>
+          <input id="aThr" type="number" step="0.1" min="0.1" max="100" value="5">
+          <label class="chk"><input id="aEnabled" type="checkbox" checked> 启用</label>
+          <button id="aAdd" class="btn primary">添加预警</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>预警列表 <span class="hint" id="alertInfo"></span></h3>
+        <div class="table-wrap">
+          <table id="alertTable">
+            <thead>
+              <tr>
+                <th>股票</th><th>参考价</th><th>阈值%</th><th>触发价</th>
+                <th>最新价</th><th>距触发</th><th>状态</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="alertBody"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="alertEmpty">暂无预警，请在上方添加。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 月度总结 ============ -->
+  <section id="tab-summary" class="tab-page">
+    <div class="summary-head card">
+      <div>
+        <h3>月度涨跌分类总结</h3>
+        <p class="hint" id="sumMeta">统计区间：最新交易日往前约 22 个交易日（一个月）。</p>
+      </div>
+      <div class="sum-actions">
+        <select id="sumMarket">
+          <option value="全部">全部市场</option>
+          <option value="沪">沪市</option>
+          <option value="深">深市</option>
+          <option value="京">北交所</option>
+        </select>
+        <button id="sumRebuild" class="btn primary">重新计算</button>
+      </div>
+    </div>
+    <div class="progress-wrap hidden" id="sumProgressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="sumProgressFill"></div></div>
+      <span id="sumProgressText"></span>
+    </div>
+    <div class="kpis" id="sumKpis"></div>
+    <div class="card">
+      <div class="sub-tabs" id="sumSubTabs">
+        <button class="sub-tab active" data-cat="up_ge20">涨幅 ≥20%</button>
+        <button class="sub-tab" data-cat="up_10_20">涨幅 10%~20%</button>
+        <button class="sub-tab" data-cat="down_10_20">跌幅 10%~20%</button>
+        <button class="sub-tab" data-cat="down_ge20">跌幅 ≥20%</button>
+      </div>
+      <div class="table-wrap">
+        <table id="sumTable">
+          <thead>
+            <tr><th>代码</th><th>名称</th><th>市场</th><th>最新价</th><th>月涨跌幅</th><th>上月价</th></tr>
+          </thead>
+          <tbody id="sumBody"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="sumEmpty">正在准备数据…</p>
+    </div>
+  </section>
+
+  <!-- ============ 横盘筛选 ============ -->
+  <section id="tab-sideways" class="tab-page">
+    <div class="summary-head card">
+      <div>
+        <h3>股票横盘分类</h3>
+        <p class="hint" id="sideMeta">横盘判定：最近连续区间最高最低振幅≤8%，按交易日计算；1月按30个交易日。</p>
+      </div>
+      <div class="sum-actions">
+        <select id="sideMarket">
+          <option value="全部">全部市场</option>
+          <option value="沪">沪市</option>
+          <option value="深">深市</option>
+          <option value="京">北交所</option>
+        </select>
+        <button id="sideRebuild" class="btn primary">重新计算横盘数据</button>
+      </div>
+    </div>
+    <div class="progress-wrap hidden" id="sideProgressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="sideProgressFill"></div></div>
+      <span id="sideProgressText"></span>
+    </div>
+    <div class="kpis" id="sideKpis"></div>
+    <div class="card">
+      <div class="sub-tabs" id="sideSubTabs">
+        <button class="sub-tab active" data-cat="days_ge3">横盘 3 天以上</button>
+        <button class="sub-tab" data-cat="days_ge7">横盘 7 天以上</button>
+        <button class="sub-tab" data-cat="days_ge14">横盘 14 天以上</button>
+        <button class="sub-tab" data-cat="days_ge30">横盘 1 月以上</button>
+      </div>
+      <div class="table-wrap">
+        <table id="sideTable">
+          <thead>
+            <tr><th>代码</th><th>名称</th><th>市场</th><th>最新价</th><th>横盘交易日</th><th>区间振幅</th><th>区间最高</th><th>区间最低</th></tr>
+          </thead>
+          <tbody id="sideBody"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="sideEmpty">正在准备数据…</p>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="lib/echarts.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

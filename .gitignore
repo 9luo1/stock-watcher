@@ -1,0 +1,11 @@
+.venv/
+data/
+build/
+dist/
+__pycache__/
+*.pyc
+log.txt
+
+__pycache__/
+*.py[cod]
+
